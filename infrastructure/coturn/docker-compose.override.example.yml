@@ -1,0 +1,17 @@
+# ==============================================================================
+# Local Development Override Example (DO NOT use in production)
+# Usage:
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+#   ./scripts/generate-dev-certs.sh
+#   docker compose up -d --build
+# ==============================================================================
+services:
+  coturn:
+    environment:
+      TURN_ENV: development
+      TURN_ALLOW_PRIVATE_EXTERNAL_IP: "true"
+      TURN_EXTERNAL_IP: "127.0.0.1"
+      TURN_TLS_ENABLED: "true"
+      TURN_PROMETHEUS_ENABLED: "true"
+      TURN_METRICS_BIND: "127.0.0.1"
+      TURN_LOG_LEVEL: "info"

@@ -1,0 +1,14 @@
+# Secrets, TLS material, runtime logs, and local env files
+.env
+.env.*
+!.env.example
+secrets/*
+!secrets/.gitkeep
+certs/*
+!certs/.gitkeep
+logs/*
+!logs/.gitkeep
+docker-compose.override.yml
+*.pem
+*.key
+*.crt

@@ -1,0 +1,67 @@
+services:
+  coturn:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: coturn
+    restart: unless-stopped
+    env_file:
+      - .env
+    secrets:
+      - turn_static_auth_secret
+    networks:
+      turn_net:
+        ipv4_address: ${TURN_CONTAINER_IP:-172.30.53.10}
+    ports:
+      - "${TURN_UDP_PORT:-3478}:${TURN_UDP_PORT:-3478}/udp"
+      - "${TURN_TCP_PORT:-3478}:${TURN_TCP_PORT:-3478}/tcp"
+      - "${TURN_TLS_PORT:-5349}:${TURN_TLS_PORT:-5349}/tcp"
+      - "${TURN_MIN_PORT:-49160}-${TURN_MAX_PORT:-49200}:${TURN_MIN_PORT:-49160}-${TURN_MAX_PORT:-49200}/udp"
+      - "${TURN_METRICS_BIND:-127.0.0.1}:9641:9641/tcp"
+    volumes:
+      - ./certs:/etc/coturn/certs:ro
+    read_only: true
+    tmpfs:
+      - /run/coturn:rw,noexec,nosuid,size=16m,uid=65534,gid=65533,mode=0700
+      - /var/lib/coturn:rw,noexec,nosuid,size=16m,uid=65534,gid=65533,mode=0700
+      - /tmp:rw,noexec,nosuid,size=32m,uid=65534,gid=65533,mode=0700
+    cap_drop:
+      - ALL
+    # Official coturn/coturn:4.19.2-r0-alpine ships /usr/bin/turnserver with file capability
+    # cap_net_bind_service. With no-new-privileges:true and cap_drop:[ALL], Linux refuses execve()
+    # (EPERM) unless NET_BIND_SERVICE is retained in the container's permitted/bounding set.
+    # This also supports binding port 443 later if corporate-firewall traversal requires it.
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    privileged: false
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    mem_limit: 512m
+    cpus: 2.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+secrets:
+  turn_static_auth_secret:
+    file: ./secrets/turn_static_auth_secret
+
+networks:
+  turn_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.53.0/24
+          gateway: 172.30.53.1

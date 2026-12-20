@@ -1,0 +1,80 @@
+# ==============================================================================
+# StrangerChatApp Self-Hosted Coturn Configuration Template (coturn 4.19.2)
+# Rendered at container startup into /run/coturn/turnserver.conf (tmpfs, mode 0600)
+# ==============================================================================
+
+# --- Identity ---
+realm=__TURN_REALM__
+server-name=__TURN_DOMAIN__
+fingerprint
+
+# --- Auth: TURN REST API ephemeral credentials only ---
+lt-cred-mech
+use-auth-secret
+static-auth-secret=__TURN_STATIC_AUTH_SECRET__
+
+# --- Listeners & NAT Mapping ---
+listening-ip=__TURN_CONTAINER_IP__
+relay-ip=__TURN_CONTAINER_IP__
+external-ip=__TURN_EXTERNAL_IP__/__TURN_CONTAINER_IP__
+listening-port=__TURN_UDP_PORT__
+__TLS_LISTENER_BLOCK__
+min-port=__TURN_MIN_PORT__
+max-port=__TURN_MAX_PORT__
+
+# --- Abuse Prevention & Hardening ---
+# Note for coturn 4.19.2:
+# - CLI is off by default (omitting `no-cli` avoids deprecated-option error log)
+# - STUN backward compatibility is off by default (no `no-stun-backward-compatibility` flag in 4.19.2)
+# - DTLS is off by default (`no-dtls` was removed in 4.18.0)
+# - TLS 1.0/1.1 are off by default since 4.7.0
+no-tcp-relay
+no-rfc5780
+no-multicast-peers
+stale-nonce=600
+max-allocate-lifetime=3600
+user-quota=__TURN_MAX_PEER_CONNECTIONS__
+total-quota=__TURN_MAX_ALLOCATIONS__
+max-bps=__TURN_MAX_BPS__
+bps-capacity=__TURN_BPS_CAPACITY__
+unauthorized-ratelimit
+unauthorized-ratelimit-rps=10
+
+# --- Peer Deny-List (SSRF / Internal Network Protection) ---
+# NEVER add denied-peer-ip=::0 (blocks all relaying)
+# NEVER add allow-loopback-peers
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.0.2.0-192.0.2.255
+denied-peer-ip=192.88.99.0-192.88.99.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=198.51.100.0-198.51.100.255
+denied-peer-ip=203.0.113.0-203.0.113.255
+denied-peer-ip=240.0.0.0-255.255.255.255
+denied-peer-ip=::1
+denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+denied-peer-ip=100::-100::ffff:ffff:ffff:ffff
+denied-peer-ip=2001::-2001:1ff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=2002::-2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=__TURN_EXTERNAL_IP__
+__EXTRA_DENIED_PEER_IPS_BLOCK__
+
+# --- Logging (stdout only; ephemeral usernames only, no secrets) ---
+log-file=stdout
+simple-log
+__VERBOSE_LINE__
+
+# --- Process / State (no userdb; tmpfs /var/lib/coturn) ---
+pidfile=/run/coturn/turnserver.pid
+
+# --- Prometheus Exporter (optional; never enable prometheus-username-labels) ---
+__PROMETHEUS_BLOCK__

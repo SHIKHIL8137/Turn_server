@@ -1,0 +1,51 @@
+# ==============================================================================
+# Prometheus Scrape Snippet for StrangerChatApp Coturn (coturn 4.19.2)
+# Add this job under `scrape_configs:` in your existing homelab prometheus.yml.
+# Note: Only reachable when TURN_PROMETHEUS_ENABLED=true. Never expose 9641 publicly.
+# ==============================================================================
+
+scrape_configs:
+  - job_name: "strangerchat-coturn"
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      # Replace 127.0.0.1 with your server's Tailscale IP if Prometheus runs on another host
+      - targets: ["127.0.0.1:9641"]
+        labels:
+          service: "coturn"
+          domain: "turn.kavlien.store"
+
+# ------------------------------------------------------------------------------
+# Verified coturn 4.19.2-r0-alpine metric names (observed from GET /metrics):
+#   - turn_total_allocations                  (gauge: active allocations by type/protocol/family)
+#   - stun_binding_request                    (counter)
+#   - stun_binding_response                   (counter)
+#   - stun_binding_error                      (counter)
+#   - turn_unauthenticated_401_requests       (counter)
+#   - turn_unauthenticated_401_responses      (counter)
+#   - turn_unauthenticated_401_dropped_responses (counter: UDP 401 amplification rate-limit drops)
+#   - turn_auth_credential_failures           (counter: cause=expired|integrity_mismatch|not_found)
+#   - turn_traffic_rcvb / turn_traffic_sentb  (counters: finished session bytes)
+#   - turn_total_traffic_rcvb / turn_total_traffic_sentb
+#   - turn_packet_processed / turn_packet_dropped
+#
+# Example Alert Rules (for Prometheus alerting rules file):
+#
+#   - alert: CoturnDown
+#     expr: up{job="strangerchat-coturn"} == 0
+#     for: 1m
+#
+#   - alert: CoturnNearPortCapacity
+#     expr: sum(turn_total_allocations) > 35   # 41 relay ports (49160-49200)
+#     for: 2m
+#
+#   - alert: CoturnHigh401Drops
+#     expr: rate(turn_unauthenticated_401_dropped_responses[5m]) > 5
+#     for: 5m
+#
+#   - alert: CoturnHighExpiredAuthRate
+#     expr: rate(turn_auth_credential_failures{cause="expired"}[5m]) > 1
+#     for: 5m
+#
+# Note: Use existing node_exporter / cAdvisor (or `docker stats coturn`) for container CPU & RAM.
+# ------------------------------------------------------------------------------
